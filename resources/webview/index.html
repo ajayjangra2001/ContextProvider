@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'; connect-src 'none'; img-src {{CSP_SOURCE}}; style-src {{CSP_SOURCE}}; script-src 'nonce-{{NONCE}}';">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="{{STYLE_URI}}">
+  <title>ContextProvider</title>
+</head>
+<body>
+  <main>
+    <h1>ContextProvider</h1>
+    <section aria-labelledby="index-heading">
+      <h2 id="index-heading">Workspace index</h2>
+      <p id="consent" role="status">Loading status…</p>
+      <dl class="status-grid">
+        <dt>Status</dt><dd id="index-status">Loading</dd>
+        <dt>Files</dt><dd id="file-count">—</dd>
+        <dt>Symbols</dt><dd id="symbol-count">—</dd>
+        <dt>Last indexed</dt><dd id="last-indexed">—</dd>
+        <dt>Health</dt><dd id="health">—</dd>
+      </dl>
+      <div class="actions" aria-label="Primary workspace actions">
+        <button data-action="rebuild" id="primary-action">Build local index</button>
+        <button data-action="toggleEnabled" id="toggle-enabled">Enable for workspace</button>
+      </div>
+      <details class="maintenance">
+        <summary>Index and settings controls</summary>
+        <div class="actions" aria-label="Index maintenance actions">
+          <button data-action="pause" id="pause-action">Pause indexing</button>
+          <button data-action="resume" id="resume-action" hidden>Resume indexing</button>
+          <button data-action="clear" class="danger">Clear local index</button>
+          <button data-action="settings">Open settings</button>
+        </div>
+      </details>
+    </section>
+    <section aria-labelledby="activity-heading">
+      <h2 id="activity-heading">Recent Copilot activity</h2>
+      <p id="activity-empty" role="status">No MCP tool calls have been recorded.</p>
+      <ol id="activity-list" aria-label="Recent MCP tool executions" aria-live="polite"></ol>
+      <details>
+        <summary>Execution identity diagnostics</summary>
+        <ol id="activity-diagnostics" aria-label="Opaque MCP execution identifiers"></ol>
+      </details>
+    </section>
+    <section aria-labelledby="metrics-heading">
+      <h2 id="metrics-heading">Usage and token estimates</h2>
+      <dl class="status-grid" id="metrics-report" aria-live="polite">
+        <dt>Requests</dt><dd id="metric-total-requests">Not measured</dd>
+        <dt>MCP tool calls</dt><dd id="metric-tool-calls">Not measured</dd>
+        <dt>Estimated returned tokens</dt><dd id="metric-returned-tokens">Not measured</dd>
+        <dt>Average response time</dt><dd id="metric-response-time">Not measured</dd>
+        <dt>Comparable baseline requests</dt><dd id="metric-baselines">Not measured</dd>
+        <dt>Estimated savings</dt><dd id="metric-savings">Not available</dd>
+        <dt>Cache hit rate</dt><dd id="metric-cache">Not measured</dd>
+      </dl>
+      <details>
+        <summary>How these estimates are calculated</summary>
+        <p>Returned-token estimates count the serialized ContextProvider JSON-RPC response, not Copilot conversation or model usage. Savings are shown only for requests with a measured, comparable baseline.</p>
+      </details>
+      <button data-action="refreshMetrics">Refresh usage</button>
+    </section>
+    <section aria-labelledby="preview-heading">
+      <h2 id="preview-heading">Latest response preview</h2>
+      <p id="preview-empty">No context pack or MCP response is available yet.</p>
+      <div id="preview-details" hidden>
+        <p id="preview-summary"></p>
+        <p id="preview-meta"></p>
+        <fieldset>
+          <legend>Evidence categories</legend>
+          <label><input type="checkbox" data-filter="architecture" checked> Architecture</label>
+          <label><input type="checkbox" data-filter="dependencies" checked> Dependencies</label>
+          <label><input type="checkbox" data-filter="tests" checked> Tests</label>
+          <label><input type="checkbox" data-filter="documentation" checked> Documentation</label>
+          <label><input type="checkbox" data-filter="gitHistory" checked> Git history</label>
+        </fieldset>
+        <h3>Evidence references</h3>
+        <ul id="evidence-list" aria-label="Evidence references"></ul>
+        <button type="button" id="evidence-more" aria-expanded="false" hidden>Show more evidence</button>
+        <details id="preview-diagnostics">
+          <summary>Response diagnostics</summary>
+          <dl class="status-grid">
+            <dt>Execution ID</dt><dd id="preview-execution-id">Unknown</dd>
+            <dt>Protocol request ID (hashed)</dt><dd id="preview-protocol-request-id">Unknown</dd>
+            <dt>Server session ID</dt><dd id="preview-session-id">Unknown</dd>
+            <dt>Index revision</dt><dd id="preview-index-revision">Unknown</dd>
+            <dt>Token estimator</dt><dd id="preview-estimator">Unknown</dd>
+          </dl>
+        </details>
+        <details>
+          <summary>Preview bounded response content</summary>
+          <pre id="preview-content" tabindex="0"></pre>
+        </details>
+        <button data-action="copyLatest" id="copy-latest">Copy context pack</button>
+      </div>
+    </section>
+    <section aria-labelledby="validation-heading">
+      <h2 id="validation-heading">Validate proposed changes</h2>
+      <p>Review local impact and run selected checks only after confirmation.</p>
+      <button data-action="validate">Validate proposed changes</button>
+      <p id="validation-empty">No validation report yet.</p>
+      <pre id="validation-report" aria-live="polite" hidden></pre>
+    </section>
+    <p id="notice" role="status" aria-live="polite"></p>
+  </main>
+  <script nonce="{{NONCE}}" src="{{SCRIPT_URI}}"></script>
+</body>
+</html>

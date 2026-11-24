@@ -1,0 +1,1 @@
+task_id,condition,run_number,run_id,model,configuration,repo_commit_or_snapshot_id,measurement_source,input_tokens,output_tokens,cached_input_tokens,reasoning_tokens,model_call_count,tool_call_count,duration_seconds,outcome,test_results,retries,corrections,index_state,index_build_seconds,measurement_limitations

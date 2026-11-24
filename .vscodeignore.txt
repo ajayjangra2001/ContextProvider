@@ -1,0 +1,15 @@
+.github/**
+.vscode/**
+.vscode-test/**
+coverage/**
+docs/**
+node_modules/**
+src/**
+test/**
+dist/**/*.map
+dist/mcp-server.js
+**/*.ts
+.gitignore
+esbuild.js
+package-lock.json
+tsconfig.json

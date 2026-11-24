@@ -1,0 +1,41 @@
+:root {
+  color-scheme: light dark;
+  font-family: var(--vscode-font-family);
+  font-size: var(--vscode-font-size);
+  color: var(--vscode-foreground);
+  background: var(--vscode-sideBar-background);
+}
+body { margin: 0; padding: 14px; }
+main { max-width: 900px; margin: 0 auto; }
+h1 { font-size: 1.3rem; margin: 0 0 1rem; }
+h2 { font-size: 1.08rem; margin: 0 0 .65rem; }
+h3 { font-size: .98rem; }
+section { border-top: 1px solid var(--vscode-panel-border); padding: 1rem 0; }
+.status-grid { display: grid; grid-template-columns: minmax(6rem, 1fr) 2fr; gap: .35rem .75rem; }
+.status-grid dt { color: var(--vscode-descriptionForeground); }
+.status-grid dd { margin: 0; overflow-wrap: anywhere; }
+.actions { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: .8rem; }
+button {
+  color: var(--vscode-button-foreground); background: var(--vscode-button-background);
+  border: 1px solid transparent; border-radius: 2px; padding: .35rem .65rem; cursor: pointer;
+}
+button:hover { background: var(--vscode-button-hoverBackground); }
+button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--vscode-focusBorder); outline-offset: 2px; }
+button.danger { color: var(--vscode-errorForeground); }
+fieldset { border: 1px solid var(--vscode-panel-border); display: flex; flex-wrap: wrap; gap: .5rem 1rem; margin: .8rem 0; }
+label { cursor: pointer; }
+pre { max-height: 24rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; padding: .75rem; background: var(--vscode-textCodeBlock-background); }
+ul { padding-inline-start: 1.25rem; }
+li { overflow-wrap: anywhere; margin: .2rem 0; }
+#notice { color: var(--vscode-descriptionForeground); }
+button:disabled { opacity: .55; cursor: not-allowed; }
+details { margin: .75rem 0; }
+summary { cursor: pointer; color: var(--vscode-textLink-foreground); }
+summary:focus-visible { outline: 2px solid var(--vscode-focusBorder); outline-offset: 2px; }
+#evidence-list button { text-align: left; color: var(--vscode-textLink-foreground); background: transparent; padding: .15rem 0; overflow-wrap: anywhere; }
+#evidence-list button:hover { text-decoration: underline; background: transparent; }
+#evidence-list > li > h4 { margin: .45rem 0 .2rem; color: var(--vscode-descriptionForeground); }
+#evidence-list ul { margin-block: .1rem .35rem; }
+#evidence-more { margin-top: .35rem; }
+#activity-list { max-height: 14rem; overflow: auto; }
+#metrics-report { max-width: 38rem; }

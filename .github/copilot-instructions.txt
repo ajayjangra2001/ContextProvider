@@ -1,0 +1,24 @@
+# ContextProvider Engineering Rules
+
+ContextProvider is a VS Code extension that provides compact, evidence-backed
+codebase context to GitHub Copilot through MCP.
+
+Follow these rules:
+
+- Do not add features outside the requested task.
+- Do not implement GitHub, Azure DevOps, or ServiceNow integrations.
+- Do not add cloud dependencies or send source code externally.
+- Preserve local-first indexing and privacy guarantees.
+- Use TypeScript strict mode.
+- Keep VS Code API dependencies isolated from pure business logic.
+- Use async/await and support cancellation for expensive operations.
+- Do not use `any`.
+- Do not swallow errors.
+- Do not log source code, prompts, secrets, or file contents.
+- Do not create dead code or placeholder modules.
+- Prefer small, focused modules with clear responsibilities.
+- Preserve existing public APIs unless a change is explicitly requested.
+- Update tests for every behavioral change.
+- Run typecheck, lint if configured, unit tests, and build before finishing.
+- Report files changed, tests run, remaining risks, and manual verification steps.
+- Do not claim completion if compilation or tests fail.

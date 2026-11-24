@@ -1,0 +1,202 @@
+{
+  "name": "contextprovider",
+  "displayName": "ContextProvider",
+  "description": "Local-first codebase context for GitHub Copilot.",
+  "version": "1.0.0",
+  "publisher": "your-publisher-id",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/your-org/ContextProvider.git"
+  },
+  "license": "MIT",
+  "icon": "resources/contextprovider.png",
+  "keywords": [
+    "AI",
+    "Copilot",
+    "MCP",
+    "codebase",
+    "context",
+    "local-first"
+  ],
+  "engines": {
+    "vscode": "^1.102.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "contextprovider.enableWorkspace",
+        "title": "ContextProvider: Enable for This Workspace"
+      },
+      {
+        "command": "contextprovider.disableWorkspace",
+        "title": "ContextProvider: Disable for This Workspace"
+      },
+      {
+        "command": "contextprovider.resetPermissions",
+        "title": "ContextProvider: Reset Permissions and Clear Index"
+      },
+      {
+        "command": "contextprovider.showIndexStatus",
+        "title": "ContextProvider: Show Index Status"
+      },
+      {
+        "command": "contextprovider.rebuildIndex",
+        "title": "ContextProvider: Rebuild Index"
+      },
+      {
+        "command": "contextprovider.openPanel",
+        "title": "ContextProvider: Open Context Provider Panel"
+      },
+      {
+        "command": "contextprovider.checkMcpIntegration",
+        "title": "ContextProvider: Check Copilot MCP Integration"
+      },
+      {
+        "command": "contextprovider.showLatestContextPack",
+        "title": "ContextProvider: Show Latest Context Pack"
+      },
+      {
+        "command": "contextprovider.copyLatestContextPack",
+        "title": "ContextProvider: Copy Latest Context Pack"
+      },
+      {
+        "command": "contextprovider.validateProposedChanges",
+        "title": "ContextProvider: Validate Proposed Changes"
+      },
+      {
+        "command": "contextprovider.showTokenSavingsReport",
+        "title": "ContextProvider: Show Token Savings Report"
+      },
+      {
+        "command": "contextprovider.runPerformanceBenchmark",
+        "title": "ContextProvider: Run Performance Benchmark"
+      }
+    ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "contextprovider",
+          "title": "ContextProvider",
+          "icon": "resources/contextprovider.svg"
+        }
+      ]
+    },
+    "views": {
+      "contextprovider": [
+        {
+          "id": "contextprovider.sidebar",
+          "name": "ContextProvider",
+          "type": "webview"
+        }
+      ]
+    },
+    "mcpServerDefinitionProviders": [
+      {
+        "id": "contextprovider.mcp",
+        "label": "ContextProvider"
+      }
+    ],
+    "configuration": {
+      "title": "ContextProvider",
+      "properties": {
+        "contextprovider.enabled": {
+          "type": "boolean",
+          "default": false,
+          "description": "Allow ContextProvider to operate after workspace consent."
+        },
+        "contextprovider.logLevel": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warn",
+            "info",
+            "debug"
+          ],
+          "default": "info",
+          "description": "Minimum output channel log level."
+        },
+        "contextprovider.telemetry.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Store aggregate ContextProvider usage metrics locally. No telemetry is sent to external services."
+        },
+        "contextprovider.indexing.maxFiles": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 20000,
+          "description": "Maximum number of file metadata records across the active workspace."
+        },
+        "contextprovider.indexing.maxFileSizeKb": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 512,
+          "description": "Maximum file size to hash and include, in KiB."
+        },
+        "contextprovider.indexing.includePatterns": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "description": "Glob patterns limiting files eligible for indexing."
+        },
+        "contextprovider.indexing.excludePatterns": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "description": "Additional glob patterns to exclude from indexing."
+        },
+        "contextprovider.indexing.includeLockFiles": {
+          "type": "boolean",
+          "default": false,
+          "description": "Include dependency lock files when indexing."
+        },
+        "contextprovider.indexing.analysisConcurrency": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4,
+          "default": 4,
+          "description": "Maximum files analyzed concurrently."
+        },
+        "contextprovider.indexing.maxSymbolsPerFile": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2000,
+          "default": 2000,
+          "description": "Maximum symbols retained for a single source file."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "compile": "npm run typecheck && node esbuild.js",
+    "watch": "node esbuild.js --watch",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "benchmark": "node dist/performance-benchmark.js",
+    "package": "npm run compile && vsce package --no-dependencies"
+  },
+  "dependencies": {
+    "ignore": "^7.0.14",
+    "minimatch": "^11.0.8",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/vscode": "^1.102.0",
+    "@vscode/vsce": "^3.6.0",
+    "esbuild": "^0.28.2",
+    "typescript": "^5.7.2",
+    "vitest": "^4.1.12"
+  }
+}
