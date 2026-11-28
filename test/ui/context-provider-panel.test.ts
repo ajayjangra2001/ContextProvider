@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import path from 'node:path';
+import { readFileSync } from 'node:fs';
 import type { ContextPack } from '../../src/types';
 import type { ValidationReport } from '../../src/types';
 import { ContextProviderPanel } from '../../src/ui/context-provider-panel';
@@ -50,6 +51,17 @@ function createView() {
 
 describe('ContextProvider sidebar panel', () => {
   beforeEach(() => vi.clearAllMocks());
+
+  it('places retrieval metrics before activity and separates benchmark results', () => {
+    const html = readFileSync(path.join(process.cwd(), 'resources', 'webview', 'index.html'), 'utf8');
+    const script = readFileSync(path.join(process.cwd(), 'resources', 'webview', 'main.js'), 'utf8');
+    expect(html.indexOf('id="metrics-heading"')).toBeLessThan(html.indexOf('id="activity-heading"'));
+    expect(html).toContain('Retrieval activity');
+    expect(html).toContain('Benchmark results');
+    expect(html).toContain('Retrieval estimates are not total Copilot usage.');
+    expect(script).toContain('lastGoodMetrics');
+    expect(script).toContain('Metrics status: Stale');
+  });
 
   it('creates a secure webview and posts index state', async () => {
     const fake = createView();
@@ -266,22 +278,55 @@ describe('ContextProvider sidebar panel', () => {
   it('refreshes cross-process activity when the shared-state change event fires', async () => {
     const fake = createView();
     let notify: (() => void) | undefined;
-    let calls = 0;
+    let executions: Array<{
+      requestId: string; executionId: string; serverSessionId: string; toolName: 'search_code';
+      status: 'success'; indexRevision: string;
+    }> = [];
     const dispose = vi.fn();
     const panel = new ContextProviderPanel({ fsPath: process.cwd() } as never, {
       getIndexState: async () => ({ consent: 'workspace', enabled: true, paused: false, index: { state: 'ready', indexedFiles: 1 }, fileCount: 1, symbolCount: 0 }),
       getLatestPreview: async () => undefined,
-      getTelemetryReport: async () => createTokenSavingsReport({ ...createEmptyMetrics(), toolCalls: calls }),
+      getTelemetryReport: async () => createTokenSavingsReport({ ...createEmptyMetrics(), toolExecutions: executions }),
       onDidChange: (listener) => { notify = listener; return { dispose } as never; },
       performAction: vi.fn(async () => undefined), copyText: vi.fn(async () => undefined), validate: vi.fn(async () => validationReport)
     });
     panel.resolveWebviewView(fake.view as never);
-    calls = 1;
+    executions = [{
+      requestId: 'opaque-request', executionId: 'execution-1', serverSessionId: 'server-1',
+      toolName: 'search_code', status: 'success', indexRevision: 'revision-1'
+    }];
     notify?.();
     await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(fake.posted.some((item) => (item as { state?: { telemetryReport?: { toolCalls?: number } } }).state?.telemetryReport?.toolCalls === 1)).toBe(true);
+    expect(fake.posted.some((item) => (item as { state?: { telemetryReport?: { toolCalls?: number; recentExecutions?: Array<{ executionId?: string }> } } }).state?.telemetryReport?.toolCalls === 1
+      && (item as { state?: { telemetryReport?: { recentExecutions?: Array<{ executionId?: string }> } } }).state?.telemetryReport?.recentExecutions?.[0]?.executionId === 'execution-1')).toBe(true);
     panel.dispose();
     expect(dispose).toHaveBeenCalledOnce();
+  });
+
+  it('loads persisted usage on open, reloads it on a new view, and refreshes on demand', async () => {
+    const first = createView();
+    const second = createView();
+    let calls = 0;
+    const getTelemetryReport = vi.fn(async () => {
+      calls += 1;
+      return createTokenSavingsReport(createEmptyMetrics());
+    });
+    const services = {
+      getIndexState: async () => ({ consent: 'workspace' as const, enabled: true, paused: false, index: { state: 'ready' as const, indexedFiles: 1 }, fileCount: 1, symbolCount: 0 }),
+      getLatestPreview: async () => undefined,
+      getTelemetryReport,
+      performAction: vi.fn(async () => undefined), copyText: vi.fn(async () => undefined), validate: vi.fn(async () => validationReport)
+    };
+    const panel = new ContextProviderPanel({ fsPath: process.cwd() } as never, services);
+    panel.resolveWebviewView(first.view as never);
+    await first.send({ type: 'ready' });
+    expect(calls).toBeGreaterThan(0);
+
+    panel.resolveWebviewView(second.view as never);
+    await second.send({ type: 'action', action: 'refreshMetrics' });
+    expect(calls).toBeGreaterThan(2);
+    expect(second.posted.some((item) => (item as { state?: { telemetryReport?: { lastUpdatedAt?: string } } }).state?.telemetryReport?.lastUpdatedAt !== undefined)).toBe(true);
+    panel.dispose();
   });
 
   it('resolves an evidence index from current panel state rather than accepting a webview path', async () => {

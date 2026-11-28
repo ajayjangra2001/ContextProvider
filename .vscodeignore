@@ -3,6 +3,7 @@
 .vscode-test/**
 coverage/**
 docs/**
+instructions.txt
 node_modules/**
 src/**
 test/**

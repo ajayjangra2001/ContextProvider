@@ -348,8 +348,14 @@ export interface McpExecutionMetric {
   readonly indexRevision?: string;
   readonly truncated?: boolean;
 }
+// Re-export benchmark comparison so the UI can reference it from one import path.
+// The full types live in src/benchmark/benchmark-store.ts.
+export type { BenchmarkComparison } from './benchmark/benchmark-store';
+
 export interface TokenSavingsReport {
   readonly generatedAt: string;
+  readonly lastUpdatedAt: string;
+  readonly error?: string;
   readonly totalRequests: number;
   readonly averageBaselineTokens?: number;
   readonly averageOptimizedTokens?: number;
@@ -370,6 +376,8 @@ export interface TokenSavingsReport {
   readonly estimatedReturnedTokens?: number;
   readonly measuredResponses?: number;
   readonly averageResponseDurationMs?: number;
+  readonly measuredDurationCount: number;
+  readonly durationCoverageTotal: number;
   readonly recentExecutions: readonly McpExecutionMetric[];
   readonly cacheHits: number;
   readonly cacheMisses: number;

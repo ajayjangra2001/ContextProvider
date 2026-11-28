@@ -21,13 +21,13 @@ export type MetricEvent =
 export class LocalMetricsStore {
   private snapshot: LocalMetricsSnapshot | undefined;
   private queue: Promise<void> = Promise.resolve();
+  private loadError: string | undefined;
 
   public constructor(private readonly filePath: string) {}
 
   public async initialize(): Promise<void> {
     if (this.snapshot) return;
-    try { this.snapshot = sanitizeSnapshot(JSON.parse(await fs.readFile(this.filePath, 'utf8')) as unknown); }
-    catch { this.snapshot = createEmptyMetrics(); }
+    this.snapshot = await this.readFromDisk();
   }
 
   public async record(event: MetricEvent): Promise<void> {
@@ -48,7 +48,16 @@ export class LocalMetricsStore {
   }
 
   public async getReport(): Promise<ReturnType<typeof createTokenSavingsReport>> {
-    return createTokenSavingsReport(await this.getSnapshot());
+    try {
+      const report = createTokenSavingsReport(await this.getSnapshot());
+      return this.loadError ? { ...report, error: this.loadError } : report;
+    } catch {
+      return {
+        ...createTokenSavingsReport(createEmptyMetrics()),
+        lastUpdatedAt: '',
+        error: 'Local metrics are unavailable; usage values could not be loaded.'
+      };
+    }
   }
 
   public async exportJson(): Promise<string> { return `${JSON.stringify(await this.getReport(), null, 2)}\n`; }
@@ -71,6 +80,7 @@ export class LocalMetricsStore {
     try {
       await fs.writeFile(temporary, `${JSON.stringify(snapshot)}\n`, { encoding: 'utf8', flag: 'wx' });
       await fs.rename(temporary, this.filePath);
+      this.loadError = undefined;
     } catch (error) {
       await fs.rm(temporary, { force: true }).catch(() => undefined);
       throw error;
@@ -78,8 +88,22 @@ export class LocalMetricsStore {
   }
 
   private async readFromDisk(): Promise<LocalMetricsSnapshot> {
-    try { return sanitizeSnapshot(JSON.parse(await fs.readFile(this.filePath, 'utf8')) as unknown); }
-    catch { return createEmptyMetrics(); }
+    try {
+      const raw = JSON.parse(await fs.readFile(this.filePath, 'utf8')) as unknown;
+      if (!raw || typeof raw !== 'object' || !('schemaVersion' in raw) || (raw.schemaVersion !== 1 && raw.schemaVersion !== 2)) {
+        throw new Error('Unsupported local metrics schema.');
+      }
+      const snapshot = sanitizeSnapshot(raw);
+      this.loadError = undefined;
+      return snapshot;
+    } catch (error) {
+      if (isMissingFile(error)) {
+        this.loadError = undefined;
+        return createEmptyMetrics('');
+      }
+      this.loadError = 'Local metrics could not be read; displayed usage may be incomplete.';
+      return createEmptyMetrics('');
+    }
   }
 
   private async withFileLock(operation: () => Promise<void>): Promise<void> {
@@ -129,7 +153,7 @@ function applyEvent(current: LocalMetricsSnapshot, event: MetricEvent): LocalMet
     case 'execution-start': {
       const execution = sanitizeExecution({ ...event.execution, status: 'running' });
       const currentExecutionIndex = findLatestExecutionIndex(current.toolExecutions, executionKey(execution));
-      if (currentExecutionIndex >= 0 && current.toolExecutions[currentExecutionIndex]?.status === 'running') return current;
+      if (currentExecutionIndex >= 0) return current;
       next.toolExecutions = [...current.toolExecutions, execution].slice(-200);
       next.toolCalls += 1;
       if (TOOL_NAMES.has(execution.toolName)) {
@@ -172,9 +196,9 @@ function applyEvent(current: LocalMetricsSnapshot, event: MetricEvent): LocalMet
         next.returnedTokensMeasured = true;
         if (current.measuredResponseCount !== undefined) next.measuredResponseCount = current.measuredResponseCount + 1;
       }
-      if (completed.durationMs !== undefined) {
+      if (completed.durationMs !== undefined && completed.durationMs >= 0) {
         next.mcpResponseCount += 1;
-        next.mcpResponseDurationMs += number(completed.durationMs);
+        next.mcpResponseDurationMs += completed.durationMs;
       }
       break;
     }
@@ -239,7 +263,7 @@ function sanitizeSnapshot(raw: unknown): LocalMetricsSnapshot {
     : [];
   const hasLegacyReturnedTokens = value.schemaVersion === 1 && typeof value.toolResultTokens === 'number' && Number.isFinite(value.toolResultTokens);
   return {
-    ...empty, updatedAt: typeof value.updatedAt === 'string' ? value.updatedAt : empty.updatedAt, requestsByIntent,
+    ...empty, updatedAt: typeof value.updatedAt === 'string' ? value.updatedAt : '', requestsByIntent,
     toolCalls: number(value.toolCalls), toolResultTokens: number(value.toolResultTokens),
     returnedTokensMeasured: value.schemaVersion === 2 ? value.returnedTokensMeasured === true : hasLegacyReturnedTokens,
     measuredResponseCount: value.schemaVersion === 2 && Number.isSafeInteger(value.measuredResponseCount)
@@ -273,7 +297,7 @@ function sanitizeExecution(value: McpExecutionMetric): McpExecutionMetric {
     ...(typeof value.workspaceId === 'string' ? { workspaceId: value.workspaceId.slice(0, 64) } : {}),
     ...(validTimestamp(value.startedAt) ? { startedAt: value.startedAt } : {}),
     ...(validTimestamp(value.completedAt) ? { completedAt: value.completedAt } : {}),
-    ...(Number.isFinite(value.durationMs) ? { durationMs: number(value.durationMs) } : {}),
+    ...(typeof value.durationMs === 'number' && Number.isFinite(value.durationMs) && value.durationMs >= 0 ? { durationMs: value.durationMs } : {}),
     ...(Number.isFinite(value.responseBytes) ? { responseBytes: number(value.responseBytes) } : {}),
     ...(Number.isFinite(value.estimatedTokens) ? { estimatedTokens: number(value.estimatedTokens) } : {}),
     ...(typeof value.estimator === 'string' ? { estimator: value.estimator.slice(0, 80) } : {}),
@@ -294,5 +318,8 @@ function findLatestExecutionIndex(executions: readonly McpExecutionMetric[], key
   return -1;
 }
 function validTimestamp(value: unknown): value is string { return typeof value === 'string' && !Number.isNaN(Date.parse(value)); }
+function isMissingFile(error: unknown): boolean {
+  return typeof error === 'object' && error !== null && 'code' in error && error.code === 'ENOENT';
+}
 function number(value: unknown): number { return Number.isFinite(value) ? Math.max(0, Math.trunc(value as number)) : 0; }
 function finite(value: unknown): number { return typeof value === 'number' && Number.isFinite(value) ? value : 0; }

@@ -13,6 +13,7 @@ export interface UiCommandHandlers {
   readonly validateChanges: () => Promise<void>;
   readonly showTokenSavingsReport: () => Promise<void>;
   readonly runPerformanceBenchmark: () => Promise<void>;
+  readonly importBenchmark: () => Promise<void>;
 }
 
 export function registerCommands(context: vscode.ExtensionContext, logger: Logger, refresh: () => void, onConsentChanged: () => Promise<void>, showMcpStatus: () => Promise<void>, ui?: UiCommandHandlers): void {
@@ -76,6 +77,10 @@ export function registerCommands(context: vscode.ExtensionContext, logger: Logge
     vscode.commands.registerCommand(COMMANDS.performanceBenchmark, async () => {
       if (ui) await ui.runPerformanceBenchmark();
       else void vscode.window.showInformationMessage('Performance benchmarking is unavailable.');
+    }),
+    vscode.commands.registerCommand(COMMANDS.importBenchmark, async () => {
+      if (ui) await ui.importBenchmark();
+      else void vscode.window.showInformationMessage('Benchmark import is unavailable.');
     })
   );
 }

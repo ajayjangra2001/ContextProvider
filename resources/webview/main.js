@@ -7,6 +7,7 @@
   let lastEvidenceKey = '';
   let currentEvidence = [];
   let evidenceExpanded = false;
+  let lastGoodMetrics = undefined;
 
   document.querySelectorAll('[data-action]').forEach((button) => button.addEventListener('click', () => {
     const action = button.getAttribute('data-action');
@@ -52,13 +53,14 @@
     byId('resume-action').hidden = !state.paused;
     byId('resume-action').disabled = !state.enabled || !consented;
     document.querySelector('[data-action="clear"]').disabled = !state.fileCount;
+    renderCopilotSetup(state.setupStatus);
     renderActivity(state);
     const report = state.validationReport;
     byId('validation-empty').hidden = Boolean(report);
     byId('validation-report').hidden = !report;
     if (report) byId('validation-report').textContent = formatValidationReport(report);
     const metrics = state.telemetryReport;
-    renderMetrics(metrics);
+    renderMetrics(metrics, state.benchmarkComparison);
     const preview = state.preview;
     byId('preview-empty').hidden = Boolean(preview);
     byId('preview-details').hidden = !preview;
@@ -146,21 +148,155 @@
     }
   }
 
-  function renderMetrics(report) {
-    byId('metric-total-requests').textContent = report ? String(report.totalRequests) : 'Not measured';
-    byId('metric-tool-calls').textContent = report ? String(report.toolCalls) : 'Not measured';
-    byId('metric-returned-tokens').textContent = report && report.estimatedReturnedTokens !== undefined
-      ? `${report.estimatedReturnedTokens}${report.measuredResponses !== undefined ? ` (${report.measuredResponses} measured responses)` : ''}`
+  function renderMetrics(report, benchmark) {
+    if (report && !report.error) lastGoodMetrics = report;
+    const display = report?.error && lastGoodMetrics ? lastGoodMetrics : report;
+    const stale = Boolean(report?.error && lastGoodMetrics);
+    const status = report?.error
+      ? stale ? `Metrics status: Stale — ${report.error}` : `Metrics status: Error — ${report.error}`
+      : display ? 'Metrics status: OK' : 'Metrics status: Loading';
+    byId('metric-error').textContent = status;
+    byId('metric-error').dataset.state = report?.error ? stale ? 'stale' : 'error' : 'ok';
+    byId('metric-total-requests').textContent = display && !display.error ? String(display.totalRequests) : 'Not available';
+    byId('metric-tool-calls').textContent = display && !display.error ? String(display.toolCalls) : 'Not measured';
+    byId('metric-returned-tokens').textContent = display && !display.error && display.estimatedReturnedTokens !== undefined
+      ? `~${display.estimatedReturnedTokens}${display.measuredResponses !== undefined ? ` (${display.measuredResponses} measured responses)` : ''}`
       : 'Not measured';
-    byId('metric-response-time').textContent = report && report.averageResponseDurationMs !== undefined
-      ? `${Math.round(report.averageResponseDurationMs)} ms` : 'Not measured';
-    byId('metric-baselines').textContent = report && report.measuredBaselineRequests > 0
-      ? String(report.measuredBaselineRequests) : 'Not measured';
-    byId('metric-savings').textContent = report && report.measuredBaselineRequests > 0
-      && typeof report.totalTokensSaved === 'number' && typeof report.averageSavingsPercent === 'number'
-      ? `${report.totalTokensSaved} tokens (${report.averageSavingsPercent.toFixed(1)}%)` : 'Not available';
-    byId('metric-cache').textContent = report && report.cacheHits + report.cacheMisses > 0
-      ? `${(report.cacheHitRate * 100).toFixed(1)}%` : 'Not measured';
+    byId('metric-response-time').textContent = display && !display.error && display.averageResponseDurationMs !== undefined
+      ? `${(display.averageResponseDurationMs / 1000).toFixed(2)} s` : 'Not measured';
+    byId('metric-duration-coverage').textContent = display && !display.error
+      ? `${display.measuredDurationCount}/${display.durationCoverageTotal} invocations measured`
+      : 'Not measured';
+    byId('metric-updated').textContent = display?.lastUpdatedAt ? new Date(display.lastUpdatedAt).toLocaleString() : 'Not measured';
+    byId('metric-cache').textContent = display && display.cacheHits + display.cacheMisses > 0
+      ? `${(display.cacheHitRate * 100).toFixed(1)}%` : 'Not applicable (no cache instrumentation)';
+
+    // --- Benchmark comparison ---
+    const bc = benchmark && typeof benchmark === 'object' && benchmark.schemaVersion === 1 && benchmark.compatiblePairCount > 0 ? benchmark : null;
+    const benchmarkEmpty = !bc;
+    const benchmarkEmptyHint = byId('benchmark-empty-hint');
+    if (benchmarkEmptyHint) benchmarkEmptyHint.hidden = !benchmarkEmpty;
+    byId('metric-benchmark-status').textContent = bc
+      ? `Imported comparison (${bc.compatiblePairCount} pair${bc.compatiblePairCount !== 1 ? 's' : ''})`
+      : benchmark === null ? 'No benchmark imported'
+      : benchmark && benchmark.compatiblePairCount === 0 && benchmark.totalRuns > 0 ? 'Benchmark imported — no compatible pairs'
+      : 'Not collected';
+    byId('metric-baselines').textContent = bc
+      ? `${bc.compatiblePairCount} comparable pair${bc.compatiblePairCount !== 1 ? 's' : ''} (${bc.totalRuns} total run${bc.totalRuns !== 1 ? 's' : ''})`
+      : 'No benchmark imported';
+
+    if (bc && bc.aggregateInputTokensSaved !== null && bc.sumBaselineInputTokens !== null) {
+      // Full A/B token comparison
+      const saved = bc.aggregateInputTokensSaved;
+      const pct = bc.aggregateInputTokenReductionPercent !== null ? bc.aggregateInputTokenReductionPercent : null;
+      const direction = saved >= 0 ? 'reduction' : 'increase';
+      const pctText = pct !== null ? ` (${Math.abs(pct).toFixed(1)}% ${direction})` : '';
+      byId('metric-savings').textContent = saved >= 0
+        ? `${saved} tokens saved${pctText}`
+        : `${Math.abs(saved)} additional tokens${pctText}`;
+    } else if (bc && bc.cpOnlyInputTokens !== null && !bc.baselineOnlyInputTokens) {
+      // Only ContextProvider side has token data
+      byId('metric-savings').textContent = `~${bc.cpOnlyInputTokens} tokens (ContextProvider response). Run baseline to compare.`;
+    } else if (bc && bc.baselineOnlyInputTokens !== null && !bc.cpOnlyInputTokens) {
+      // Only baseline side has token data
+      byId('metric-savings').textContent = `Baseline: ${bc.baselineOnlyInputTokens} tokens. Add ContextProvider input tokens to compare.`;
+    } else {
+      byId('metric-savings').textContent = bc ? 'Add Copilot input token counts to both runs to calculate.' : 'Not measured';
+    }
+
+    if (bc && bc.avgBaselineDurationMs !== null && bc.avgContextProviderDurationMs !== null) {
+      // Full A/B timing comparison
+      const savedMs = bc.avgBaselineDurationMs - bc.avgContextProviderDurationMs;
+      const pct = bc.avgBaselineDurationMs > 0 ? (savedMs / bc.avgBaselineDurationMs * 100) : null;
+      const pctText = pct !== null ? ` (${Math.abs(pct).toFixed(1)}% ${savedMs >= 0 ? 'reduction' : 'increase'})` : '';
+      byId('metric-task-time').textContent = savedMs >= 0
+        ? `${(savedMs / 1000).toFixed(1)} s faster${pctText}`
+        : `${(Math.abs(savedMs) / 1000).toFixed(1)} s slower${pctText}`;
+    } else if (bc && bc.cpOnlyDurationMs !== null && !bc.baselineOnlyDurationMs) {
+      // Only ContextProvider timing available
+      byId('metric-task-time').textContent = `ContextProvider: ${(bc.cpOnlyDurationMs / 1000).toFixed(0)} s. Add baseline duration to compare.`;
+    } else if (bc && bc.baselineOnlyDurationMs !== null && !bc.cpOnlyDurationMs) {
+      // Only baseline timing available
+      byId('metric-task-time').textContent = `Baseline: ${(bc.baselineOnlyDurationMs / 1000).toFixed(0)} s. Add ContextProvider duration to compare.`;
+    } else if (bc && bc.cpOnlyDurationMs !== null && bc.baselineOnlyDurationMs !== null) {
+      // Both partial but no flagged comparison — compute it directly
+      const savedMs = bc.baselineOnlyDurationMs - bc.cpOnlyDurationMs;
+      const pct = bc.baselineOnlyDurationMs > 0 ? (savedMs / bc.baselineOnlyDurationMs * 100) : null;
+      const pctText = pct !== null ? ` (${Math.abs(pct).toFixed(1)}% ${savedMs >= 0 ? 'faster' : 'slower'})` : '';
+      byId('metric-task-time').textContent = `Baseline: ${(bc.baselineOnlyDurationMs / 1000).toFixed(0)} s, ContextProvider: ${(bc.cpOnlyDurationMs / 1000).toFixed(0)} s${pctText}`;
+    } else {
+      byId('metric-task-time').textContent = bc ? 'Add end-to-end duration to both runs to compare.' : 'Not measured';
+    }
+
+    if (bc) {
+      const totalPairs = bc.compatiblePairCount;
+      const passed = bc.passedPairsCount;
+      const failed = bc.failedOrTimedOutCount;
+      const unreviewed = bc.notReviewedCount;
+      byId('metric-success').textContent = unreviewed > 0
+        ? `${passed}/${totalPairs} passed (${unreviewed} not reviewed)`
+        : `${passed}/${totalPairs} passed, ${failed} failed/timed out`;
+    } else {
+      byId('metric-success').textContent = 'Not measured';
+    }
+
+    // Benchmark details section
+    const detailsEl = byId('benchmark-details');
+    if (bc) {
+      detailsEl.hidden = false;
+      byId('metric-benchmark-id').textContent = bc.benchmarkId || '—';
+      byId('metric-benchmark-assistant').textContent = bc.assistant || '—';
+      byId('metric-benchmark-model').textContent = bc.model || '—';
+      byId('metric-benchmark-repo').textContent = bc.repositoryId || '—';
+      byId('metric-baseline-tokens').textContent = bc.sumBaselineInputTokens !== null ? String(bc.sumBaselineInputTokens)
+        : bc.baselineOnlyInputTokens !== null ? `${bc.baselineOnlyInputTokens} (partial)` : 'Not measured';
+      byId('metric-cp-tokens').textContent = bc.sumContextProviderInputTokens !== null ? String(bc.sumContextProviderInputTokens)
+        : bc.cpOnlyInputTokens !== null ? `~${bc.cpOnlyInputTokens} (ContextProvider response tokens)` : 'Not measured';
+      byId('metric-pair-count').textContent = String(bc.compatiblePairCount);
+      byId('metric-both-passed').textContent = `${bc.passedPairsCount}/${bc.compatiblePairCount}`;
+      // Measurement source from first pair if available
+      const firstPair = bc.pairs && bc.pairs[0];
+      byId('metric-benchmark-source').textContent = firstPair
+        ? `${firstPair.baseline.measurementSource} (${firstPair.baseline.measurementKind})`
+        : '—';
+      byId('metric-benchmark-imported').textContent = bc.lastImportedAt ? new Date(bc.lastImportedAt).toLocaleString() : '—';
+
+      // Excluded reasons
+      const excludedEl = byId('metric-benchmark-excluded');
+      if (bc.excludedReasons && bc.excludedReasons.length > 0) {
+        excludedEl.hidden = false;
+        excludedEl.textContent = `Excluded/flagged: ${bc.excludedReasons.join(' | ')}`;
+      } else {
+        excludedEl.hidden = true;
+      }
+
+      // Cautions
+      const cautions = [];
+      if (bc.hasEstimatedUsage) cautions.push('⚠ Contains estimated or manually entered usage (not automatically captured telemetry).');
+      if (bc.hasPartialUsage) cautions.push('⚠ Partial usage coverage — totals may not represent complete task usage.');
+      if (bc.hasUnreviewedQuality) cautions.push('⚠ Quality not reviewed — outcomes marked "notReviewed".');
+      if (bc.isSinglePair) cautions.push('ⓘ Single-task comparison; not general evidence of overall savings.');
+      const cautionsEl = byId('metric-benchmark-cautions');
+      if (cautions.length > 0) {
+        cautionsEl.hidden = false;
+        cautionsEl.textContent = cautions.join(' ');
+      } else {
+        cautionsEl.hidden = true;
+      }
+
+      byId('clear-benchmark').hidden = false;
+    } else {
+      detailsEl.hidden = true;
+      byId('clear-benchmark').hidden = true;
+    }
+  }
+
+  function renderCopilotSetup(status) {
+    const setup = status || { state: 'blocked', message: 'MCP unavailable or blocked; setup status is unavailable.' };
+    byId('copilot-setup-status').textContent = `${setup.state}: ${setup.message}`;
+    byId('copilot-setup-target').textContent = setup.target ? `Target: ${setup.target}` : '';
+    byId('configure-instructions').hidden = setup.action !== 'configure';
+    byId('remove-instructions').hidden = setup.action !== 'remove';
   }
 
   function renderActivity(state) {

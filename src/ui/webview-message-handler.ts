@@ -4,7 +4,7 @@ import type { PanelState } from './index-status-view';
 
 const UiMessageSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('ready') }).strict(),
-  z.object({ type: z.literal('action'), action: z.enum(['rebuild', 'pause', 'resume', 'clear', 'settings', 'toggleEnabled', 'showLatest', 'copyLatest', 'validate', 'refreshMetrics']) }).strict(),
+  z.object({ type: z.literal('action'), action: z.enum(['rebuild', 'pause', 'resume', 'clear', 'settings', 'toggleEnabled', 'showLatest', 'copyLatest', 'validate', 'refreshMetrics', 'configureInstructions', 'removeInstructions', 'importBenchmark', 'clearBenchmark']) }).strict(),
   z.object({ type: z.literal('filters'), filters: z.object({ architecture: z.boolean(), dependencies: z.boolean(), tests: z.boolean(), documentation: z.boolean(), gitHistory: z.boolean() }).strict() }).strict(),
   z.object({ type: z.literal('openEvidence'), evidenceIndex: z.number().int().min(0).max(99) }).strict()
 ]);

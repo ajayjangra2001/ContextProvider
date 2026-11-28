@@ -5,7 +5,7 @@ import { MAX_GRAPH_DEPTH, MAX_RETRIEVAL_RESULTS } from '../constants';
 const MAX_GRAPH_VERTICES = 100_000;
 const MAX_GRAPH_EDGES = 200_000;
 
-/** In-memory, deterministic index over file dependency edges. */
+/** In-memory deterministic index over file dependency edges. */
 export class DependencyGraph {
   private readonly edges = new Map<string, DependencyEdge>();
   private readonly outgoing = new Map<string, Set<string>>();

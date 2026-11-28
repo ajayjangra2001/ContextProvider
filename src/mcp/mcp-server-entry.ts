@@ -174,8 +174,7 @@ export function createMcpServerOptions(environment: NodeJS.ProcessEnv): McpServe
             .catch(() => logger.warn('mcp.preview.write-failed'));
         }
       }
-      const permissionDenied = execution.status === 'failed' && response.data.code === 'PERMISSION_DENIED';
-      if (metrics && !permissionDenied && await telemetryEnabled()) {
+      if (metrics && await telemetryEnabled()) {
         const metric: McpExecutionMetric = {
           requestId: protocolRequestId,
           protocolRequestId,

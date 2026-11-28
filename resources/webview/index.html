@@ -34,6 +34,70 @@
         </div>
       </details>
     </section>
+    <section aria-labelledby="copilot-setup-heading">
+      <h2 id="copilot-setup-heading">Copilot integration setup</h2>
+      <p id="copilot-setup-status" role="status">Setup status is unavailable.</p>
+      <p id="copilot-setup-target"></p>
+      <button data-action="configureInstructions" id="configure-instructions" hidden>Approve workflow instructions</button>
+      <button data-action="removeInstructions" id="remove-instructions" hidden>Remove managed workflow</button>
+    </section>
+    <section aria-labelledby="metrics-heading">
+      <h2 id="metrics-heading">Usage summary</h2>
+      <h3>Retrieval activity</h3>
+      <dl class="compact-metrics" id="retrieval-metrics" aria-live="polite">
+        <dt>Recent MCP invocations</dt><dd id="metric-tool-calls">Not measured</dd>
+        <dt>Estimated returned context</dt><dd id="metric-returned-tokens">Not measured</dd>
+        <dt>Average retrieval time</dt><dd id="metric-response-time">Not measured</dd>
+        <dt>Timing coverage</dt><dd id="metric-duration-coverage">Not measured</dd>
+        <dt>Last updated</dt><dd id="metric-updated">Not measured</dd>
+      </dl>
+      <p class="metric-qualification">Retrieval estimates are not total Copilot usage.</p>
+      <h3>Benchmark results</h3>
+      <dl class="compact-metrics" id="benchmark-metrics" aria-live="polite">
+        <dt>Benchmark</dt><dd id="metric-benchmark-status">Not collected</dd>
+        <dt>Compared task/run count</dt><dd id="metric-baselines">No benchmark imported</dd>
+        <dt>Input-token reduction</dt><dd id="metric-savings">Not measured</dd>
+        <dt>Task completion time</dt><dd id="metric-task-time">Not measured</dd>
+        <dt>Task success</dt><dd id="metric-success">Not measured</dd>
+      </dl>
+      <p id="benchmark-empty-hint" class="metric-qualification">To populate benchmark results: run the same task in Copilot with ContextProvider disabled (baseline) and enabled (ContextProvider), then click <strong>Import benchmark data</strong> and enter both input-token counts.</p>
+      <p id="metric-error" class="metric-status" role="status">Metrics status: OK</p>
+      <details>
+        <summary>Measurement details</summary>
+        <dl class="status-grid">
+          <dt>Recorded intent counters</dt><dd id="metric-total-requests">Not measured</dd>
+          <dt>Recent-history limit</dt><dd>Up to 200 identifiable MCP executions</dd>
+          <dt>Cache</dt><dd id="metric-cache">Not applicable</dd>
+          <dt>Measurement source</dt><dd>ContextProvider persisted MCP execution records</dd>
+        </dl>
+      </details>
+      <details id="benchmark-details" hidden>
+        <summary>Benchmark pair details</summary>
+        <dl class="status-grid">
+          <dt>Benchmark ID</dt><dd id="metric-benchmark-id">—</dd>
+          <dt>Target assistant</dt><dd id="metric-benchmark-assistant">—</dd>
+          <dt>Model</dt><dd id="metric-benchmark-model">—</dd>
+          <dt>Repository</dt><dd id="metric-benchmark-repo">—</dd>
+          <dt>Baseline input tokens</dt><dd id="metric-baseline-tokens">—</dd>
+          <dt>ContextProvider input tokens</dt><dd id="metric-cp-tokens">—</dd>
+          <dt>Pairs compared</dt><dd id="metric-pair-count">—</dd>
+          <dt>Both passed</dt><dd id="metric-both-passed">—</dd>
+          <dt>Measurement source</dt><dd id="metric-benchmark-source">—</dd>
+          <dt>Last imported</dt><dd id="metric-benchmark-imported">—</dd>
+        </dl>
+        <p id="metric-benchmark-excluded" class="metric-qualification" hidden></p>
+        <p id="metric-benchmark-cautions" class="metric-qualification" hidden></p>
+      </details>
+      <details>
+        <summary>How these estimates are calculated</summary>
+        <p>Returned-token estimates count the serialized ContextProvider JSON-RPC response, not Copilot conversation or model usage. Savings are shown only for requests with a measured, comparable baseline.</p>
+      </details>
+      <div class="actions">
+        <button data-action="refreshMetrics">Refresh usage</button>
+        <button data-action="importBenchmark">Import benchmark data</button>
+        <button data-action="clearBenchmark" id="clear-benchmark" class="danger" hidden>Clear benchmark data</button>
+      </div>
+    </section>
     <section aria-labelledby="activity-heading">
       <h2 id="activity-heading">Recent Copilot activity</h2>
       <p id="activity-empty" role="status">No MCP tool calls have been recorded.</p>
@@ -42,23 +106,6 @@
         <summary>Execution identity diagnostics</summary>
         <ol id="activity-diagnostics" aria-label="Opaque MCP execution identifiers"></ol>
       </details>
-    </section>
-    <section aria-labelledby="metrics-heading">
-      <h2 id="metrics-heading">Usage and token estimates</h2>
-      <dl class="status-grid" id="metrics-report" aria-live="polite">
-        <dt>Requests</dt><dd id="metric-total-requests">Not measured</dd>
-        <dt>MCP tool calls</dt><dd id="metric-tool-calls">Not measured</dd>
-        <dt>Estimated returned tokens</dt><dd id="metric-returned-tokens">Not measured</dd>
-        <dt>Average response time</dt><dd id="metric-response-time">Not measured</dd>
-        <dt>Comparable baseline requests</dt><dd id="metric-baselines">Not measured</dd>
-        <dt>Estimated savings</dt><dd id="metric-savings">Not available</dd>
-        <dt>Cache hit rate</dt><dd id="metric-cache">Not measured</dd>
-      </dl>
-      <details>
-        <summary>How these estimates are calculated</summary>
-        <p>Returned-token estimates count the serialized ContextProvider JSON-RPC response, not Copilot conversation or model usage. Savings are shown only for requests with a measured, comparable baseline.</p>
-      </details>
-      <button data-action="refreshMetrics">Refresh usage</button>
     </section>
     <section aria-labelledby="preview-heading">
       <h2 id="preview-heading">Latest response preview</h2>

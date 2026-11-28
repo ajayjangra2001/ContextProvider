@@ -77,6 +77,10 @@
       {
         "command": "contextprovider.runPerformanceBenchmark",
         "title": "ContextProvider: Run Performance Benchmark"
+      },
+      {
+        "command": "contextprovider.importBenchmark",
+        "title": "ContextProvider: Import Benchmark Data"
       }
     ],
     "viewsContainers": {

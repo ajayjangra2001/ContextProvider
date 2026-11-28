@@ -1,4 +1,4 @@
-import type { ConsentState, ContextPack, IndexStatus, TokenSavingsReport, ValidationReport } from '../types';
+import type { BenchmarkComparison, ConsentState, ContextPack, IndexStatus, TokenSavingsReport, ValidationReport } from '../types';
 import { estimateTokens } from '../utils/tokens';
 
 export interface ContextPreviewState {
@@ -36,8 +36,18 @@ export interface PanelState {
   readonly lastIndexedAt?: string;
   readonly health: 'healthy' | 'empty' | 'indexing' | 'error' | 'consent-required' | 'paused';
   readonly preview?: ContextPreviewState;
+  readonly setupStatus?: CopilotSetupStatus;
   readonly validationReport?: ValidationReport;
   readonly telemetryReport?: TokenSavingsReport;
+  readonly benchmarkComparison?: BenchmarkComparison | null;
+}
+
+export interface CopilotSetupStatus {
+  readonly state: 'configured' | 'requires-approval' | 'blocked' | 'failed';
+  readonly message: string;
+  readonly target?: string;
+  readonly action?: 'configure' | 'remove';
+  readonly updatedAt?: string;
 }
 
 export function indexHealth(status: IndexStatus, consent: ConsentState, paused: boolean): PanelState['health'] {

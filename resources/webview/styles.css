@@ -14,6 +14,18 @@ section { border-top: 1px solid var(--vscode-panel-border); padding: 1rem 0; }
 .status-grid { display: grid; grid-template-columns: minmax(6rem, 1fr) 2fr; gap: .35rem .75rem; }
 .status-grid dt { color: var(--vscode-descriptionForeground); }
 .status-grid dd { margin: 0; overflow-wrap: anywhere; }
+.compact-metrics {
+  display: grid;
+  grid-template-columns: minmax(8.5rem, 1.25fr) minmax(5.5rem, 1fr);
+  gap: .35rem .75rem;
+  max-width: 38rem;
+  margin: .25rem 0 .75rem;
+}
+.compact-metrics dt { color: var(--vscode-descriptionForeground); }
+.compact-metrics dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.metric-qualification, .metric-status { color: var(--vscode-descriptionForeground); margin: .45rem 0; }
+.metric-status[data-state="error"] { color: var(--vscode-errorForeground); }
+.metric-status[data-state="stale"] { color: var(--vscode-descriptionForeground); }
 .actions { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: .8rem; }
 button {
   color: var(--vscode-button-foreground); background: var(--vscode-button-background);
@@ -39,3 +51,10 @@ summary:focus-visible { outline: 2px solid var(--vscode-focusBorder); outline-of
 #evidence-more { margin-top: .35rem; }
 #activity-list { max-height: 14rem; overflow: auto; }
 #metrics-report { max-width: 38rem; }
+
+@media (max-width: 28rem) {
+  body { padding: 10px; }
+  .status-grid, .compact-metrics { grid-template-columns: minmax(6.5rem, 1fr) minmax(4.5rem, 1fr); gap: .3rem .5rem; }
+  .actions { align-items: stretch; }
+  .actions button { flex: 1 1 8rem; }
+}

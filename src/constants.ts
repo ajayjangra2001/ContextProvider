@@ -52,5 +52,6 @@ export const COMMANDS = {
   copyLatest: `${EXTENSION_ID}.copyLatestContextPack`,
   validate: `${EXTENSION_ID}.validateProposedChanges`,
   tokenSavings: `${EXTENSION_ID}.showTokenSavingsReport`,
-  performanceBenchmark: `${EXTENSION_ID}.runPerformanceBenchmark`
+  performanceBenchmark: `${EXTENSION_ID}.runPerformanceBenchmark`,
+  importBenchmark: `${EXTENSION_ID}.importBenchmark`,
 } as const;

@@ -20,11 +20,15 @@ describe('token usage tracker', () => {
       },
       cacheHits: 3, cacheMisses: 1, toolCalls: 2, toolResultTokens: 120,
       toolCallsByName: { search_code: 2 }, indexingRuns: 2, indexingDurationMs: 3_000, indexSizeBytes: 4_000,
+      toolExecutions: [
+        { requestId: 'r1', executionId: 'e1', serverSessionId: 's1', toolName: 'search_code', status: 'success', estimatedTokens: 50, durationMs: 20 },
+        { requestId: 'r2', executionId: 'e2', serverSessionId: 's1', toolName: 'search_code', status: 'failed', estimatedTokens: 70 }
+      ],
       retrievalCount: 2, retrievalLatencyMs: 100, acceptedSuggestions: 1, rejectedSuggestions: 1,
       userEditsAfterSuggestion: 1, compileSuccesses: 1, testSuccesses: 1, architectureViolations: 2
     };
     const report = createTokenSavingsReport(metrics, 'report-time');
-    expect(report).toMatchObject({ generatedAt: 'report-time', totalRequests: 2, averageBaselineTokens: 500, averageOptimizedTokens: 300, totalTokensSaved: 400, averageSavingsPercent: 40, cacheHitRate: 0.75, averageIndexingDurationMs: 1_500, averageRetrievalLatencyMs: 50, toolCalls: 2, architectureViolations: 2 });
+    expect(report).toMatchObject({ generatedAt: 'report-time', totalRequests: 2, averageBaselineTokens: 500, averageOptimizedTokens: 300, totalTokensSaved: 400, averageSavingsPercent: 40, cacheHitRate: 0.75, averageIndexingDurationMs: 1_500, averageRetrievalLatencyMs: 50, toolCalls: 2, estimatedReturnedTokens: 120, measuredDurationCount: 1, durationCoverageTotal: 2, architectureViolations: 2 });
     expect(report.savingsByIntent.understand_project.savingsPercent).toBe(40);
     expect(formatTokenSavingsReport(report)).toContain('400');
   });
@@ -44,6 +48,8 @@ describe('token usage tracker', () => {
     expect(unavailable.totalTokensSaved).toBeUndefined();
     expect(unavailable.savingsByIntent.general_question.tokensSaved).toBeUndefined();
     expect(formatTokenSavingsReport(unavailable)).toContain('Estimated savings: Not available');
+    expect(formatTokenSavingsReport(unavailable)).toContain('No benchmark imported');
+    expect(formatTokenSavingsReport(unavailable)).toContain('Not applicable (no cache instrumentation)');
 
     const comparable = {
       ...empty,

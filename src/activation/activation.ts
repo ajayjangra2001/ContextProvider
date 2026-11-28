@@ -47,7 +47,7 @@ export class ActivationManager implements Disposable {
   public get status(): McpIntegrationStatus { return this.statusValue; }
   public refreshDefinitions(): void { this.dependencies.onStatusChanged?.(); }
 
-  public async sync(): Promise<void> {
+  public async sync(forceRetry = false): Promise<void> {
     const generation = ++this.generation;
     this.cancellation?.cancel();
     this.cancellation = undefined;
@@ -66,6 +66,7 @@ export class ActivationManager implements Disposable {
         this.setStatus({ ...this.statusValue, consentState, registrationState: 'unsupported', serverProcessState: 'unavailable', error: 'This VS Code version does not support extension MCP providers.' });
         return;
       }
+      if (this.statusValue.registrationState === 'error' && !forceRetry) return;
       let indexStatus = await this.dependencies.getIndexStatus();
       if (indexStatus.state !== 'ready') {
         const cancellation = new MutableCancellation();
@@ -82,7 +83,6 @@ export class ActivationManager implements Disposable {
     } catch (error) {
       if (generation !== this.generation) return;
       this.removeProvider();
-      await this.dependencies.persistConsent(false).catch(() => undefined);
       this.dependencies.onError?.('mcp.activation.failed', error);
       const consentState = await this.dependencies.getConsentState().catch(() => 'unknown' as const);
       const indexStatus = await this.dependencies.getIndexStatus().catch(() => ({ state: 'error', indexedFiles: 0, errorCode: 'STATUS_FAILED' } as const));

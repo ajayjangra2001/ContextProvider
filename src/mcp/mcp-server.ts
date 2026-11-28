@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { performance } from 'node:perf_hooks';
 import type { Readable, Writable } from 'node:stream';
 import type { IndexStatus } from '../types';
 import { McpToolError, PermissionDeniedError } from '../utils/errors';
@@ -134,6 +135,7 @@ export class McpServer {
     const activeCall = { controller };
     this.active.set(id, activeCall);
     const startedAt = Date.now();
+    const startedMonotonicAt = performance.now();
     const startedAtIso = new Date(startedAt).toISOString();
     const executionId = randomUUID();
     const initialRequest = isObject(params) ? params : {};
@@ -161,7 +163,8 @@ export class McpServer {
         truncated: fitted.truncated,
         ...(indexRevision ? { indexRevision } : {})
       };
-      try { await this.options.onToolResponse?.(toolName, fitted.response, completedAt - startedAt, info); }
+      const durationMs = Math.max(0, performance.now() - startedMonotonicAt);
+      try { await this.options.onToolResponse?.(toolName, fitted.response, durationMs, info); }
       catch { this.options.logger?.warn('mcp.telemetry-record-failed'); }
       return rpcResponse;
     };

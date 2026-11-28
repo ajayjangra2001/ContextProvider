@@ -1,10 +1,10 @@
 import * as vscode from 'vscode';
 import type { ContextPack, EvidenceReference } from '../types';
 import { createWebviewHtml } from './webview-html';
-import { createContextPreview, indexHealth, type ContextPreviewState, type PanelState } from './index-status-view';
+import { createContextPreview, indexHealth, type ContextPreviewState, type PanelState, type CopilotSetupStatus } from './index-status-view';
 import { handleWebviewMessage, type PanelAction, type PreviewFilters } from './webview-message-handler';
 import { estimateTokens } from '../utils/tokens';
-import type { TokenSavingsReport, ValidationReport } from '../types';
+import type { BenchmarkComparison, TokenSavingsReport, ValidationReport } from '../types';
 
 const DEFAULT_FILTERS: PreviewFilters = { architecture: true, dependencies: true, tests: true, documentation: true, gitHistory: true };
 
@@ -16,6 +16,10 @@ export interface ContextProviderPanelServices {
   readonly copyText: (text: string) => Promise<void>;
   readonly validate: () => Promise<ValidationReport>;
   readonly getTelemetryReport?: () => Promise<TokenSavingsReport>;
+  readonly getSetupStatus?: () => Promise<CopilotSetupStatus>;
+  readonly getBenchmarkComparison?: () => Promise<BenchmarkComparison | null>;
+  readonly importBenchmark?: () => Promise<void>;
+  readonly clearBenchmark?: () => Promise<void>;
   readonly onDidChange?: vscode.Event<void>;
   readonly openEvidence?: (evidence: EvidenceReference) => Promise<void>;
 }
@@ -42,7 +46,8 @@ export class ContextProviderPanel implements vscode.WebviewViewProvider, vscode.
       try { await handleWebviewMessage(message, {
         getState: () => this.getState(),
         performAction: async (action) => {
-            this.busy = action === 'rebuild' || action === 'resume' || action === 'toggleEnabled' || action === 'validate';
+            this.busy = action === 'rebuild' || action === 'resume' || action === 'toggleEnabled' || action === 'validate'
+              || action === 'configureInstructions' || action === 'removeInstructions' || action === 'importBenchmark';
           await this.refresh();
           try {
             if (action === 'copyLatest') {
@@ -50,6 +55,8 @@ export class ContextProviderPanel implements vscode.WebviewViewProvider, vscode.
               if (preview) await this.services.copyText(preview.content);
             } else if (action === 'validate') this.validationReport = await this.services.validate();
             else if (action === 'refreshMetrics') await this.services.getTelemetryReport?.();
+            else if (action === 'importBenchmark') await this.services.importBenchmark?.();
+            else if (action === 'clearBenchmark') await this.services.clearBenchmark?.();
             else await this.services.performAction(action);
             if (action === 'showLatest') this.view?.show?.(true);
           } finally { this.busy = false; await this.refresh(); }
@@ -102,6 +109,8 @@ export class ContextProviderPanel implements vscode.WebviewViewProvider, vscode.
     const currentIndex = this.busy ? { state: 'indexing' as const, indexedFiles: index.index.indexedFiles } : index.index;
     const storedPreview = await this.getLatestPreview();
     const telemetryReport = await this.services.getTelemetryReport?.();
+    const setupStatus = await this.services.getSetupStatus?.();
+    const benchmarkComparison = await this.services.getBenchmarkComparison?.() ?? null;
     const latestExecution = telemetryReport?.recentExecutions[0];
     const preview = storedPreview ? {
       ...storedPreview,
@@ -112,7 +121,16 @@ export class ContextProviderPanel implements vscode.WebviewViewProvider, vscode.
         ? storedPreview.indexRevision === latestExecution.indexRevision ? 'same-revision' as const : 'different-revision' as const
         : 'unknown' as const
     } : undefined;
-    return { ...index, index: currentIndex, health: indexHealth(currentIndex, index.consent, index.paused), ...(preview ? { preview } : {}), ...(this.validationReport ? { validationReport: this.validationReport } : {}), ...(telemetryReport ? { telemetryReport } : {}) };
+    return {
+      ...index,
+      index: currentIndex,
+      health: indexHealth(currentIndex, index.consent, index.paused),
+      ...(preview ? { preview } : {}),
+      ...(setupStatus ? { setupStatus } : {}),
+      ...(this.validationReport ? { validationReport: this.validationReport } : {}),
+      ...(telemetryReport ? { telemetryReport } : {}),
+      benchmarkComparison,
+    };
   }
   private async getLatestPreview(): Promise<ContextPreviewState | undefined> {
     const persisted = await this.services.getLatestPreview();

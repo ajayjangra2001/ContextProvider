@@ -28,7 +28,7 @@ describe('local metrics store', () => {
     await store.record({ type: 'test', success: false });
     await store.record({ type: 'architecture', violations: 2 });
     const report = await new LocalMetricsStore(file).getReport();
-    expect(report).toMatchObject({ totalRequests: 2, totalTokensSaved: 250, cacheHits: 1, cacheMisses: 1, cacheHitRate: 0.5, toolCalls: 1, retrievalCount: 1, averageRetrievalLatencyMs: 25, acceptedSuggestions: 1, userEditsAfterSuggestion: 1, compileSuccesses: 1, testFailures: 1, architectureViolations: 2 });
+    expect(report).toMatchObject({ totalRequests: 2, totalTokensSaved: 250, cacheHits: 1, cacheMisses: 1, cacheHitRate: 0.5, toolCalls: 0, retrievalCount: 1, averageRetrievalLatencyMs: 25, acceptedSuggestions: 1, userEditsAfterSuggestion: 1, compileSuccesses: 1, testFailures: 1, architectureViolations: 2 });
     expect(report.savingsByIntent.general_question.requests).toBe(1);
     expect(await store.exportJson()).toContain('"totalTokensSaved": 250');
     expect(await store.exportCsv()).toContain('totalTokensSaved');
@@ -47,7 +47,7 @@ describe('local metrics store', () => {
     expect(raw).not.toContain('source');
     expect(raw).not.toContain('embedding');
     expect(raw).not.toContain('prompt');
-    expect((await store.getReport()).toolCalls).toBe(1);
+    expect((await store.getReport()).toolCalls).toBe(0);
   });
 
   it('honors opt-out, clears metrics, and safely recovers a corrupt local file', async () => {
@@ -139,7 +139,8 @@ describe('local metrics store', () => {
     expect(snapshot.requestsByIntent.understand_project.baselineTokens).toBe(1_200);
     expect(report.measuredBaselineRequests).toBe(0);
     expect(report.averageBaselineTokens).toBeUndefined();
-    expect(report.estimatedReturnedTokens).toBe(85);
+    expect(report.estimatedReturnedTokens).toBeUndefined();
+    expect(report.toolCalls).toBe(0);
     expect(report.measuredResponses).toBeUndefined();
   });
 
@@ -148,6 +149,8 @@ describe('local metrics store', () => {
     const store = new LocalMetricsStore(file);
     const start = {
       requestId: 'opaque-request',
+      executionId: 'execution-id',
+      serverSessionId: 'server-session-id',
       workspaceId: 'opaque-workspace',
       toolName: 'search_code' as const,
       status: 'running' as const,
@@ -219,5 +222,44 @@ describe('local metrics store', () => {
     expect(snapshot.toolExecutions.map((item) => item.executionId)).toEqual(['execution-a', 'execution-b']);
     expect(snapshot.toolExecutions.every((item) => item.status === 'success')).toBe(true);
     expect(snapshot.toolResultTokens).toBe(50);
+  });
+
+  it('uses only identifiable execution records for displayed counts and excludes missing durations from coverage', async () => {
+    const { file } = await fixture();
+    const store = new LocalMetricsStore(file);
+    await store.record({
+      type: 'execution-complete',
+      execution: {
+        requestId: 'known-request',
+        executionId: 'known-execution',
+        serverSessionId: 'known-server',
+        toolName: 'search_code',
+        status: 'failed',
+        workspaceId: 'opaque-workspace',
+        startedAt: '2025-01-01T00:00:00.000Z',
+        completedAt: '2025-01-01T00:00:00.010Z',
+        responseBytes: 120,
+        estimatedTokens: 30,
+        estimator: 'unicode-codepoints-div-4/v1',
+        resultCount: 0,
+        indexRevision: 'revision',
+        truncated: false
+      }
+    });
+    const report = await store.getReport();
+    expect(report.toolCalls).toBe(1);
+    expect(report.toolCallsByName.search_code).toBe(1);
+    expect(report.averageResponseDurationMs).toBeUndefined();
+    expect(report.measuredDurationCount).toBe(0);
+    expect(report.durationCoverageTotal).toBe(1);
+    expect(report.estimatedReturnedTokens).toBe(30);
+  });
+
+  it('reports corrupt metrics as unavailable instead of presenting blank data as measured zero', async () => {
+    const { file } = await fixture();
+    await fs.writeFile(file, 'invalid metrics');
+    const report = await new LocalMetricsStore(file).getReport();
+    expect(report.error).toContain('could not be read');
+    expect(report.lastUpdatedAt).toBe('');
   });
 });

@@ -10,11 +10,15 @@ describe('extension foundation', () => {
   });
 
   it('registers the integration status command', () => {
-    expect(Object.keys(COMMANDS)).toEqual(['enable', 'disable', 'reset', 'status', 'rebuild', 'panel', 'mcpStatus', 'showLatest', 'copyLatest', 'validate', 'tokenSavings', 'performanceBenchmark']);
+    expect(Object.keys(COMMANDS)).toEqual(['enable', 'disable', 'reset', 'status', 'rebuild', 'panel', 'mcpStatus', 'showLatest', 'copyLatest', 'validate', 'tokenSavings', 'performanceBenchmark', 'importBenchmark']);
   });
 });
 
-function fixture(initialConsent: ConsentState, prepareServer: () => Promise<void> = async () => undefined) {
+function fixture(
+  initialConsent: ConsentState,
+  prepareServer: () => Promise<void> = async () => undefined,
+  registerProvider?: () => { dispose: () => void }
+) {
   let consent = initialConsent;
   let registrations = 0;
   let disposals = 0;
@@ -26,7 +30,11 @@ function fixture(initialConsent: ConsentState, prepareServer: () => Promise<void
     getIndexStatus: async (): Promise<IndexStatus> => indexing ? { state: 'ready', indexedFiles: 3 } : { state: 'not-initialized', indexedFiles: 0 },
     ensureIndexed: async () => { indexing += 1; },
     prepareServer,
-    registerProvider: () => { registrations += 1; return { dispose: () => { disposals += 1; } }; }
+    registerProvider: () => {
+      registrations += 1;
+      const registration = registerProvider?.() ?? { dispose: () => undefined };
+      return { dispose: () => { disposals += 1; registration.dispose(); } };
+    }
   };
   const manager = new ActivationManager(dependencies);
   return { manager, setConsent: (state: ConsentState) => { consent = state; }, counts: () => ({ registrations, disposals, indexing }) };
@@ -62,5 +70,22 @@ describe('MCP activation lifecycle', () => {
     expect(test.counts().registrations).toBe(0);
     expect(test.manager.status.registrationState).toBe('error');
     expect(test.manager.status.serverProcessState).toBe('unavailable');
+  });
+
+  it('does not retry a blocked MCP registration automatically but allows an explicit retry', async () => {
+    let attempts = 0;
+    const test = fixture('workspace', async () => undefined, () => {
+      attempts += 1;
+      if (attempts === 1) throw new Error('registration blocked by policy');
+      return { dispose: () => undefined };
+    });
+
+    await test.manager.sync();
+    expect(test.manager.status.registrationState).toBe('error');
+    await test.manager.sync();
+    expect(attempts).toBe(1);
+    await test.manager.sync(true);
+    expect(attempts).toBe(2);
+    expect(test.manager.status.registrationState).toBe('registered');
   });
 });
