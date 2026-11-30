@@ -196,7 +196,7 @@
   },
   "dependencies": {
     "ignore": "^7.0.14",
-    "minimatch": "^11.0.8",
+    "minimatch": "^11.0.9",
     "zod": "^4.6.7"
   },
   "devDependencies": {
