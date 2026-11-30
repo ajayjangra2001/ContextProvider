@@ -1188,7 +1188,7 @@ A: Run **ContextProvider: Reset Permissions and Clear Index**. This clears the i
 **Q: How do I find the extension storage directory?**
 
 A: The path is OS-dependent:
-- **Windows:** `%APPDATA%\Code\User\workspaceStorage\<hash>\your-publisher-id.contextprovider\`
+- **Windows:** `%APPDATA%\Code\User\workspaceStorage\<hash>\ajayjangra2001.contextprovider\`
 - **macOS:** `~/Library/Application Support/Code/User/workspaceStorage/<hash>/…`
 - **Linux:** `~/.config/Code/User/workspaceStorage/<hash>/…`
 

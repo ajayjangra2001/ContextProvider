@@ -1,5 +1,19 @@
 node_modules/
 dist/
 *.vsix
+
+# Local credentials and environment configuration
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials.json
+secrets.json
+
+# Local operating-system and editor files
+.DS_Store
+Thumbs.db
+*.log
 .vscode-test/
 coverage/

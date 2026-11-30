@@ -16,7 +16,7 @@ ContextProvider does not include GitHub, Azure DevOps, ServiceNow, or other exte
 - VS Code `1.102.0` or newer with MCP extension-provider support.
 - GitHub Copilot Chat for Copilot Agent Mode integration.
 
-Install the packaged `.vsix` using **Extensions: Install from VSIX...**. The marketplace publisher and repository in this source package are placeholders and must be replaced by the release owner before publishing.
+Install the packaged `.vsix` using **Extensions: Install from VSIX...**. The VS Code Marketplace publisher ID is `ajayjangra2001`; Marketplace publication requires that publisher account to be registered and controlled by the release owner.
 
 ## First use
 
@@ -76,6 +76,8 @@ Built-in structural analysis covers TypeScript/JavaScript (`.ts`, `.tsx`, `.mts`
 Indexing requires a trusted workspace and explicit consent. Source text is read locally for hashing and supported-language analysis but is not stored as full files in the index. Sensitive paths and common secret patterns are filtered/redacted; `.gitignore`, `.contextproviderignore`, configured include/exclude globs, and hard limits apply. MCP calls require consent and a ready index.
 
 See the [security model](docs/security.md) for what is stored, returned, and outside ContextProvider's control.
+
+To report a security issue, follow [SECURITY.md](SECURITY.md) and use GitHub's private vulnerability reporting for this repository.
 
 ## Limitations
 

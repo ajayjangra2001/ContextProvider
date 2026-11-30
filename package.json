@@ -3,10 +3,14 @@
   "displayName": "ContextProvider",
   "description": "Local-first codebase context for GitHub Copilot.",
   "version": "1.0.0",
-  "publisher": "your-publisher-id",
+  "publisher": "ajayjangra2001",
   "repository": {
     "type": "git",
-    "url": "https://github.com/your-org/ContextProvider.git"
+    "url": "https://github.com/ajayjangra2001/ContextProvider.git"
+  },
+  "homepage": "https://github.com/ajayjangra2001/ContextProvider#readme",
+  "bugs": {
+    "url": "https://github.com/ajayjangra2001/ContextProvider/issues"
   },
   "license": "MIT",
   "icon": "resources/contextprovider.png",
